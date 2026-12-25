@@ -51,7 +51,7 @@ async function draw(){
   const times=done.map(c=>(c.resolvedAt-c.created)/60000).sort((a,b)=>a-b);
   const s=el('div',null,'stats',list);
   [['Contacted',all.length],['Resolved',done.length],['Rescued',(all.length?Math.round(100*saved.length/all.length):0)+'%'],['Median minutes to resolve',times.length?times[times.length>>1].toFixed(1):'-']].forEach(([k,v])=>el('b',v,null,el('div',k,'stat',s)));
-  all.filter(c=>!filter||c.status===filter).forEach(c=>{const r=el('div',null,'card row',list);el('span',`${c.awb} · ${c.brand} · ${c.reason.replaceAll('_',' ').toLowerCase()}`,null,r);el('span',c.status.replace('_',' '),'badge '+c.status,r);r.onclick=()=>{sel=c.id;detail='';draw()}});
+  all.filter(c=>!filter||c.status===filter).forEach(c=>{const r=el('div',null,'card row',list);el('span',`${c.awb} · ${c.brand} · ${c.reason.replaceAll('_',' ').toLowerCase()}`,null,r);el('span',c.status.replace('_',' '),'badge '+c.status,r);r.onclick=()=>{sel=c.id;detail='';draw().then(()=>box.scrollIntoView({behavior:'smooth'}))}});
   const c=all.find(c=>c.id===sel);if(!c)return;
   const sig=c.id+c.status+c.timeline.length;if(sig===detail)return;detail=sig; // keeps half-typed replies
   box.replaceChildren();el('h3','Timeline: '+c.awb,null,box);
