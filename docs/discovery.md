@@ -24,7 +24,7 @@ The courier marks a failure, the desk phones the customer, and reaches about 35%
 Chat in four languages; new slot, corrected address, prepaid switch, RTO, opt-out; write-back to TMS; one reminder; ops console with takeover.
 
 ## Not in this build
-Real WhatsApp, voice calls, sending payment links (the TMS does that), durable storage, automatic NDR polling, per-brand settings.
+Real WhatsApp, voice calls, sending payment links (the TMS does that), durable storage, TMS webhook, per-brand settings.
 
 ## Risks
 - A lost write response could double-book: every write sends an Idempotency-Key.
