@@ -3,7 +3,7 @@
 Chats with customers after a failed delivery, in English, Hinglish, Hindi and Tamil, and writes the outcome to the TMS.
 
 **Live:** https://dellivery-ndr-rescue-4xp6.onrender.com
-**Ops console login:** password `demo123`. Click *Load 5 failed orders*, open one, then *Open customer chat*.
+**Ops console login:** password `demo123`. Failed orders appear by themselves; open one, then *Open customer chat*.
 The free host sleeps when idle, so the first visit may take about a minute.
 
 ## Setup (Node 18+)
@@ -22,7 +22,8 @@ AI cost per rescued shipment: ₹0 (no model is called at run time).
 | Item | Status |
 |---|---|
 | Retries, rate limit, idempotent writes | Done |
-| Pagination and automatic polling/webhook | Not done: the console loads up to 5 orders from page 1 |
+| Polling with pagination | Done: every 5 minutes, up to `POLL_LIMIT` (default 200) conversations |
+| Webhook | Not done |
 | Conversation agent, 4 languages | Done (rule based); Hinglish dates are limited to today/tomorrow/day after |
 | One reminder | Done |
 | Write-back and timeline | Done |

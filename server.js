@@ -6,6 +6,10 @@ const log=(c,who,text)=>{c.timeline.push({at:new Date().toISOString(),who,text})
 async function start({awb,tms_api_key:key}){
   const n=list(await call(key,`/v1/ndr?awb=${encodeURIComponent(awb)}`))[0];
   if(!n)throw Object.assign(new Error('NDR not found'),{status:404});
+  return create(n,key);
+}
+function create(n,key){
+  const awb=n.awb;
   const who=crypto.createHash('sha256').update(key+n.customer.phone).digest('hex');
   const c={id:crypto.randomUUID(),created:Date.now(),reason:n.reason_code,key,awb,ndr:n.ndr_id,who,brand:n.brand,city:n.address.city,
     lang:T[n.customer.preferred_language]?n.customer.preferred_language:'en',status:optOut.has(who)?'opted_out':'open',timeline:[],queue:Promise.resolve()};
@@ -42,10 +46,7 @@ http.createServer(async(req,res)=>{
       if(!pass||req.headers['x-pass']!==pass)return send(401,{error:'wrong password'});
       if(path==='/api/ops/list')return send(200,[...convs.values()].map(({key,queue,who,pending,...c})=>c));
       if(path==='/api/ops/load'){
-        const key=process.env.TMS_API_KEY;
-        const rows=list(await call(key,'/v1/ndr?status=open&per_page=50'));
-        const have=new Set([...convs.values()].map(c=>c.awb));
-        for(const n of rows.filter(n=>!have.has(n.awb)).slice(0,5))await start({awb:n.awb,tms_api_key:key});
+        poll(); // runs in the background
         return send(200,{ok:true});
       }
       const c=convs.get(b.id);
@@ -69,3 +70,23 @@ setInterval(()=>{for(const c of convs.values()){
   if(!c.reminded&&age>WAIT){c.reminded=true;log(c,'agent',T[c.lang].hi.replace('{b}',c.brand))}
   else if(age>2*WAIT){c.status='needs_human';log(c,'system','No reply, sent to desk')}
 }},15000);
+// find new failed deliveries: walk every page of open NDRs
+const LIMIT=+process.env.POLL_LIMIT||200;
+let polling=false;
+async function poll(){
+  const key=process.env.TMS_API_KEY;
+  if(!key||polling)return; polling=true;
+  try{
+    const seen=new Set([...convs.values()].filter(c=>c.key===key).map(c=>c.ndr));
+    for(let page=1;page&&seen.size<LIMIT;){
+      const j=await call(key,`/v1/ndr?status=open&page=${page}&per_page=50`);
+      for(const n of list(j)){
+        if(seen.size>=LIMIT)break;
+        if(!seen.has(n.ndr_id)){seen.add(n.ndr_id);create(n,key)}
+      }
+      page=j.next_page;
+    }
+  }catch(e){console.error('poll failed',e.message)}
+  finally{polling=false}
+}
+poll(); setInterval(poll,5*60000);

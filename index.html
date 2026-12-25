@@ -36,7 +36,7 @@ else{
   el('h2','NDR Rescue: ops console',null,app);
   const p=el('input',null,null,app);p.type='password';p.placeholder='Ops password';
   el('button','Log in',null,app).onclick=()=>{pass=p.value;draw()};
-  el('button','Load 5 failed orders',null,app).onclick=()=>api('/api/ops/load',{}).then(draw).catch(e=>alert(e.message));
+  el('button','Check for new orders',null,app).onclick=()=>api('/api/ops/load',{}).then(draw).catch(e=>alert(e.message));
   const f=el('select',null,null,app);['','open','resolved','needs_human','human','closed','opted_out'].forEach(s=>el('option',s||'all',null,f).value=s);
   f.onchange=()=>{filter=f.value;draw()};
   list=el('div',null,null,app);box=el('div',null,null,app);
