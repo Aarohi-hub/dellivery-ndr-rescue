@@ -1,0 +1,64 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NDR Rescue</title>
+<style>
+:root{--ink:#0d1628;--line:#e3e8ef;--green:#0b7a63}
+*{box-sizing:border-box}
+body{font:15px system-ui,sans-serif;margin:0;background:#f3f5f9;color:var(--ink)}
+#app{max-width:1000px;margin:auto;padding:0 16px 40px}
+h2{background:var(--ink);color:#fff;margin:0 -16px 16px;padding:22px 24px;border-bottom:4px solid #ff4f3d}
+input,select,button{font:inherit;padding:10px 14px;margin:3px;border:1px solid var(--line);border-radius:8px;background:#fff}
+button{background:var(--green);color:#fff;border:0;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.stat{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px #0001;color:#667;font-size:13px}
+.stat b{display:block;font-size:30px;color:var(--ink)}
+.card{background:#fff;border-radius:10px;padding:13px 16px;margin:8px 0;box-shadow:0 1px 4px #0001}
+.row{cursor:pointer;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.row:hover{outline:2px solid var(--green)}
+.badge{border-radius:20px;padding:2px 12px;font-size:12px;font-weight:600;background:#e8ebf0}
+.open{background:#dbeafe}.resolved{background:#d4f4dd}.needs_human,.human{background:#ffe9b8}.opted_out{background:#ffd9d5}
+.msg{padding:9px 13px;border-radius:12px;margin:8px 0;max-width:80%;width:fit-content;background:#fff;box-shadow:0 1px 2px #0002}
+.customer{background:#d7f8c6;margin-left:auto}.system{background:#fdf0c2;font-size:12px;margin:8px auto}
+.chat{max-width:480px;background:#ece5dd;min-height:100vh}
+#app.chat h3{background:var(--green);color:#fff;margin:0 -16px 12px;padding:18px}
+a{color:var(--green);font-weight:600}
+</style>
+<div id="app"></div>
+<script>
+const app=document.getElementById('app'),id=new URLSearchParams(location.search).get('c');
+let pass='',sel='',filter='';
+const el=(tag,text,cls,parent)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent&&parent.append(e);return e};
+const api=async(url,body)=>{const r=await fetch(url,{method:body?'POST':'GET',headers:{'x-pass':pass},body:body&&JSON.stringify(body)});if(!r.ok)throw new Error((await r.json()).error);return r.json()};
+const bubbles=(t,box)=>t.forEach(m=>el('div',m.text,'msg '+m.who,box));
+function sender(parent,fn){const i=el('input',null,null,parent);i.placeholder='Type a message';const go=async()=>{const v=i.value.trim();if(v){i.value='';await fn(v);draw()}};i.onkeydown=e=>{if(e.key==='Enter')go()};el('button','Send',null,parent).onclick=go}
+let box,list;
+if(id){app.className='chat';el('h3','Dellivery · Delivery chat',null,app);box=el('div',null,null,app);sender(app,t=>api('/api/chat/'+id,{text:t}))}
+else{
+  el('h2','NDR Rescue: ops console',null,app);
+  const p=el('input',null,null,app);p.type='password';p.placeholder='Ops password';
+  el('button','Log in',null,app).onclick=()=>{pass=p.value;draw()};
+  el('button','Check for new orders',null,app).onclick=()=>api('/api/ops/load',{}).then(draw).catch(e=>alert(e.message));
+  const f=el('select',null,null,app);['','open','resolved','needs_human','human','closed','opted_out'].forEach(s=>el('option',s||'all',null,f).value=s);
+  f.onchange=()=>{filter=f.value;draw()};
+  list=el('div',null,null,app);box=el('div',null,null,app);
+}
+let detail='';
+async function draw(){
+  if(id){const d=await api('/api/chat/'+id);box.replaceChildren();return bubbles(d.timeline,box)}
+  if(!pass)return;
+  let all;try{all=await api('/api/ops/list')}catch(e){list.textContent=e.message;return}
+  list.replaceChildren();
+  const done=all.filter(c=>c.resolvedAt),saved=done.filter(c=>c.action!=='rto');
+  const times=done.map(c=>(c.resolvedAt-c.created)/60000).sort((a,b)=>a-b);
+  const s=el('div',null,'stats',list);
+  [['Contacted',all.length],['Resolved',done.length],['Rescued',(all.length?Math.round(100*saved.length/all.length):0)+'%'],['Median minutes to resolve',times.length?times[times.length>>1].toFixed(1):'-']].forEach(([k,v])=>el('b',v,null,el('div',k,'stat',s)));
+  all.filter(c=>!filter||c.status===filter).forEach(c=>{const r=el('div',null,'card row',list);el('span',`${c.awb} · ${c.brand} · ${c.reason.replaceAll('_',' ').toLowerCase()}`,null,r);el('span',c.status.replace('_',' '),'badge '+c.status,r);r.onclick=()=>{sel=c.id;detail='';draw()}});
+  const c=all.find(c=>c.id===sel);if(!c)return;
+  const sig=c.id+c.status+c.timeline.length;if(sig===detail)return;detail=sig; // keeps half-typed replies
+  box.replaceChildren();el('h3','Timeline: '+c.awb,null,box);
+  const a=el('a','Open customer chat',null,box);a.href='/?c='+c.id;a.target='_blank';
+  bubbles(c.timeline,box);
+  if(c.status==='human')sender(box,t=>api('/api/ops/reply',{id:c.id,text:t}));
+  else if(c.status!=='opted_out')el('button','Take over',null,box).onclick=()=>api('/api/ops/takeover',{id:c.id}).then(draw);
+}
+setInterval(draw,4000);draw();
+</script>
