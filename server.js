@@ -1,4 +1,5 @@
 const http=require('http'),crypto=require('crypto');
+const {brand}=require('./brands');
 const {call,list}=require('./tms'),{T,handle,opening}=require('./agent');
 const convs=new Map(),optOut=new Set();
 const mask=s=>s.replace(/\d{6,}/g,'[num]');
@@ -12,7 +13,7 @@ function create(n,key){
   const awb=n.awb;
   const who=crypto.createHash('sha256').update(key+n.customer.phone).digest('hex');
   const c={id:crypto.randomUUID(),created:Date.now(),reason:n.reason_code,key,awb,ndr:n.ndr_id,who,brand:n.brand,city:n.address.city,
-    lang:T[n.customer.preferred_language]?n.customer.preferred_language:'en',status:optOut.has(who)?'opted_out':'open',timeline:[],queue:Promise.resolve()};
+    lang:brand(n.brand).languages.includes(n.customer.preferred_language)?n.customer.preferred_language:brand(n.brand).languages[0],status:optOut.has(who)?'opted_out':'open',timeline:[],queue:Promise.resolve()};
   convs.set(c.id,c);
   const first=c.status==='open'?opening(c.lang,c.reason,c.brand):null;
   if(first)log(c,'agent',first);
@@ -40,6 +41,12 @@ http.createServer(async(req,res)=>{
     if(cc){
       if(req.method==='POST'&&typeof b.text==='string')await message(cc,b.text.slice(0,500));
       return send(200,{brand:cc.brand,timeline:cc.timeline.filter(e=>e.who!=='system')});
+    }
+    if(req.method==='POST'&&path==='/api/webhook/ndr'){
+      const secret=process.env.WEBHOOK_SECRET;
+      if(!secret||new URL(req.url,'http://x').searchParams.get('token')!==secret)return send(401,{error:'wrong token'});
+      send(200,{ok:true}); // answer at once, then work
+      return onWebhook(raw).catch(e=>console.error('webhook failed',e.message));
     }
     if(path.startsWith('/api/ops/')){
       const pass=process.env.OPS_PASSWORD;
@@ -90,3 +97,10 @@ async function poll(){
   finally{polling=false}
 }
 poll(); setInterval(poll,5*60000);
+// the payload is only a hint: the order is always read again from the TMS
+async function onWebhook(raw){
+  const key=process.env.TMS_API_KEY, awb=raw.match(/"awb"\s*:\s*"([\w-]+)"/)?.[1];
+  if(!key||!awb)return poll();
+  const n=list(await call(key,`/v1/ndr?awb=${awb}`))[0];
+  if(n&&![...convs.values()].some(c=>c.key===key&&c.ndr===n.ndr_id))create(n,key);
+}
