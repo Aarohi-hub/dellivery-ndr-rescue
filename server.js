@@ -1,5 +1,5 @@
 const http=require('http'),crypto=require('crypto');
-const {call,list}=require('./tms'),{T,handle}=require('./agent');
+const {call,list}=require('./tms'),{T,handle,opening}=require('./agent');
 const convs=new Map(),optOut=new Set();
 const mask=s=>s.replace(/\d{6,}/g,'[num]');
 const log=(c,who,text)=>{c.timeline.push({at:new Date().toISOString(),who,text});console.log(c.id,who,c.status)};
@@ -14,7 +14,7 @@ function create(n,key){
   const c={id:crypto.randomUUID(),created:Date.now(),reason:n.reason_code,key,awb,ndr:n.ndr_id,who,brand:n.brand,city:n.address.city,
     lang:T[n.customer.preferred_language]?n.customer.preferred_language:'en',status:optOut.has(who)?'opted_out':'open',timeline:[],queue:Promise.resolve()};
   convs.set(c.id,c);
-  const first=c.status==='open'?T[c.lang].hi.replace('{b}',c.brand):null;
+  const first=c.status==='open'?opening(c.lang,c.reason,c.brand):null;
   if(first)log(c,'agent',first);
   return {conversation_id:c.id,messages:first?[{text:first}]:[]};
 }
@@ -67,7 +67,7 @@ const WAIT=(+process.env.REMIND_MIN||30)*60000;
 setInterval(()=>{for(const c of convs.values()){
   if(c.status!=='open'||c.timeline.some(e=>e.who==='customer'))continue;
   const age=Date.now()-c.created;
-  if(!c.reminded&&age>WAIT){c.reminded=true;log(c,'agent',T[c.lang].hi.replace('{b}',c.brand))}
+  if(!c.reminded&&age>WAIT){c.reminded=true;log(c,'agent',opening(c.lang,c.reason,c.brand))}
   else if(age>2*WAIT){c.status='needs_human';log(c,'system','No reply, sent to desk')}
 }},15000);
 // find new failed deliveries: walk every page of open NDRs
