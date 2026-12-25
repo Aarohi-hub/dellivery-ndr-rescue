@@ -1,4 +1,5 @@
 const {call}=require('./tms');
+const {brand,greet}=require('./brands');
 const T={
  en:{hi:'your {b} order could not be delivered. When should we retry (today to 3 days ahead, not Sunday; morning, afternoon or evening)? Reply STOP to opt out.',ok:'Please confirm: {x}. (yes/no)',done:'Done, it is updated.',ask:'Please share a day and time slot, a corrected address with landmark and pincode, "pay online", or "cancel".',pin:'Sorry, we cannot deliver to that pincode. Please send another.',bye:'Understood. We will not trouble you further.',no:'Sorry, I cannot offer discounts or refunds. I can help with your delivery.',off:'I can only help with this delivery.',stop:'You are opted out. We will not message you again.',err:'We could not update this yet. Our team will follow up.'},
  hinglish:{hi:'aapka {b} order deliver nahi ho paya. Kab dobara bhejein (aaj se 3 din tak, Sunday nahi; subah, dopahar ya shaam)? Band karne ke liye STOP likhein.',ok:'Confirm karein: {x}. (haan/nahi)',done:'Ho gaya, update kar diya hai.',ask:'Din aur time, ya sahi address landmark aur pincode ke saath, ya "online pay", ya "cancel" likhein.',pin:'Sorry, is pincode par delivery nahi hoti. Doosra pincode bhejein.',bye:'Theek hai, ab pareshan nahi karenge.',no:'Sorry, discount ya refund nahi de sakte. Delivery mein madad kar sakte hain.',off:'Main sirf is delivery mein madad kar sakta hoon.',stop:'Aapko opt out kar diya hai. Ab message nahi aayega.',err:'Abhi update nahi ho paya. Hamari team sampark karegi.'},
@@ -10,7 +11,7 @@ const F={
  hinglish:['aapka {b} order deliver nahi ho paya. ','Band karne ke liye STOP likhein.',{CUSTOMER_NOT_REACHABLE:'Aapse sampark nahi ho paya. Kis din aur time bhejein (subah, dopahar ya shaam)?',ADDRESS_ISSUE:'Address sahi nahi lag raha. Poora address, landmark aur pincode ke saath bhejein.',FUTURE_DELIVERY_REQUESTED:'Aapne baad mein delivery maangi thi. Kis din aur time bhejein (3 din tak, Sunday nahi)?',CUSTOMER_REFUSED:'Order refuse mark hua hai. Kya aapko chahiye? Din aur time, ya "cancel" likhein.',COD_NOT_READY:'Cash ready nahi tha. "online pay" likhein, ya cash delivery ke liye din aur time.'}],
  hi:['आपका {b} ऑर्डर डिलीवर नहीं हो पाया। ','रोकने के लिए STOP लिखें।',{CUSTOMER_NOT_REACHABLE:'आपसे संपर्क नहीं हो पाया। किस दिन और समय भेजें (सुबह, दोपहर या शाम)?',ADDRESS_ISSUE:'पता सही नहीं लग रहा। लैंडमार्क और पिनकोड के साथ पूरा पता भेजें।',FUTURE_DELIVERY_REQUESTED:'आपने बाद में डिलीवरी माँगी थी। किस दिन और समय भेजें (3 दिन तक, रविवार नहीं)?',CUSTOMER_REFUSED:'ऑर्डर अस्वीकार दर्ज हुआ है। क्या आपको चाहिए? दिन और समय, या "रद्द" लिखें।',COD_NOT_READY:'नकद तैयार नहीं था। "ऑनलाइन भुगतान" लिखें, या दिन और समय बताएं।'}],
  ta:['உங்கள் {b} ஆர்டரை வழங்க முடியவில்லை. ','நிறுத்த STOP என அனுப்பவும்.',{CUSTOMER_NOT_REACHABLE:'உங்களைத் தொடர்பு கொள்ள முடியவில்லை. எந்த நாள், நேரம் வரலாம் (காலை, மதியம், மாலை)?',ADDRESS_ISSUE:'முகவரி சரியாக இல்லை. அடையாளம், பின்கோடுடன் முழு முகவரியை அனுப்பவும்.',FUTURE_DELIVERY_REQUESTED:'பிறகு வழங்கக் கேட்டீர்கள். எந்த நாள், நேரம் (3 நாட்களுக்குள், ஞாயிறு இல்லை)?',CUSTOMER_REFUSED:'ஆர்டர் மறுக்கப்பட்டதாகப் பதிவானது. உங்களுக்கு வேண்டுமா? நாள், நேரம் அல்லது "ரத்து" அனுப்பவும்.',COD_NOT_READY:'பணம் தயாராக இல்லை. "ஆன்லைன்" என அனுப்பவும், அல்லது நாள், நேரம் அனுப்பவும்.'}]};
-const opening=(l,reason,brand)=>{const [head,stop,q]=F[l];return head.replace('{b}',brand)+(q[reason]||q.CUSTOMER_NOT_REACHABLE)+' '+stop};
+const opening=(l,reason,brand)=>{const [head,stop,q]=F[l];return greet(brand,l)+head.replace('{b}',brand)+(q[reason]||q.CUSTOMER_NOT_REACHABLE)+' '+stop};
 const lang=(t,old)=>/[\u0900-\u097f]/.test(t)?'hi':/[\u0b80-\u0bff]/.test(t)?'ta':/\b(hai|nahi|karo|theek|haan|kal|parso|aaj|bhej|doh?|mein|kyun|ghar)\b/i.test(t)?'hinglish':/^\s*stop\W*$/i.test(t)?old:'en';
 const R={stop:/^\s*stop\b/i,abuse:/bekaar|dimaag mat|worst (company|service)|go to hell|shut up|idiot|useless|stupid|pagal|bakwas|बेकार|பயனற்ற/i,promise:/discount|refund|free delivery|cashback|छूट|रिफंड|தள்ளுபடி/i,
  rto:/never ordered|did ?n.t order|cancel|don.?t want|return it|order hi nahi|nahi chahiye|नहीं चाहिए|ऑर्डर नहीं|रद्द|வேண்டாம்|ஆர்டர் செய்யவில்லை|ரத்து/i,
@@ -31,7 +32,7 @@ function address(t){
   return {line1:parts.join(', '),landmark,pincode};
 }
 async function handle(c,text){
-  c.lang=lang(text,c.lang); const m=T[c.lang];
+  const said=lang(text,c.lang); if(brand(c.brand).languages.includes(said))c.lang=said; const m=T[c.lang];
   const end=(s,msg)=>{c.status=s;c.pending=null;return msg};
   if(R.stop.test(text)){c.optedOut=true;await call(c.key,`/v1/shipments/${c.awb}/opt-out`,{},c.ndr);return end('opted_out',m.stop);}
   if(c.status!=='open')return null; // closed, opted out or taken over by a human
@@ -42,7 +43,7 @@ async function handle(c,text){
     c.action=p.path; return end('resolved',m.done);
   }
   if(c.pending&&R.no.test(text)&&text.length<15){c.pending=null;return m.ask;}
-  const propose=(path,body,x)=>{c.pending={path,body};return m.ok.replace('{x}',x)};
+  const propose=(path,body,x)=>{if(!brand(c.brand).actions.includes(path))return end('needs_human',m.err);c.pending={path,body};return m.ok.replace('{x}',x)};
   const a=address(text);
   if(a){
     const p=await call(c.key,`/v1/pincodes/${a.pincode}`).catch(e=>{if(e.status===404)return{serviceable:false};throw e});

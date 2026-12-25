@@ -30,3 +30,9 @@ test('each failure reason has its own opening',()=>{
   const r=['CUSTOMER_NOT_REACHABLE','ADDRESS_ISSUE','FUTURE_DELIVERY_REQUESTED','CUSTOMER_REFUSED','COD_NOT_READY'];
   for(const l of ['en','hinglish','hi','ta']) assert.equal(new Set(r.map(x=>opening(l,x,'B'))).size,5);
 });
+test('a brand can block an action',async()=>{
+  require('./brands.json').Strict={actions:['reattempt']};
+  writes=[];const c={awb:'A1',ndr:'N1',brand:'Strict',lang:'en',status:'open'};
+  await handle(c,'cancel it'); await handle(c,'yes');
+  assert.equal(c.status,'needs_human'); assert.equal(writes.length,0);
+});
