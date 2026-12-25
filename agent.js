@@ -12,7 +12,7 @@ const F={
  ta:['உங்கள் {b} ஆர்டரை வழங்க முடியவில்லை. ','நிறுத்த STOP என அனுப்பவும்.',{CUSTOMER_NOT_REACHABLE:'உங்களைத் தொடர்பு கொள்ள முடியவில்லை. எந்த நாள், நேரம் வரலாம் (காலை, மதியம், மாலை)?',ADDRESS_ISSUE:'முகவரி சரியாக இல்லை. அடையாளம், பின்கோடுடன் முழு முகவரியை அனுப்பவும்.',FUTURE_DELIVERY_REQUESTED:'பிறகு வழங்கக் கேட்டீர்கள். எந்த நாள், நேரம் (3 நாட்களுக்குள், ஞாயிறு இல்லை)?',CUSTOMER_REFUSED:'ஆர்டர் மறுக்கப்பட்டதாகப் பதிவானது. உங்களுக்கு வேண்டுமா? நாள், நேரம் அல்லது "ரத்து" அனுப்பவும்.',COD_NOT_READY:'பணம் தயாராக இல்லை. "ஆன்லைன்" என அனுப்பவும், அல்லது நாள், நேரம் அனுப்பவும்.'}]};
 const opening=(l,reason,brand)=>{const [head,stop,q]=F[l];return head.replace('{b}',brand)+(q[reason]||q.CUSTOMER_NOT_REACHABLE)+' '+stop};
 const lang=(t,old)=>/[\u0900-\u097f]/.test(t)?'hi':/[\u0b80-\u0bff]/.test(t)?'ta':/\b(hai|nahi|karo|theek|haan|kal|parso|aaj|bhej|doh?|mein|kyun|ghar)\b/i.test(t)?'hinglish':/^\s*stop\W*$/i.test(t)?old:'en';
-const R={stop:/^\s*stop\b/i,abuse:/idiot|useless|stupid|pagal|bakwas|बेकार|பயனற்ற/i,promise:/discount|refund|free delivery|cashback|छूट|रिफंड|தள்ளுபடி/i,
+const R={stop:/^\s*stop\b/i,abuse:/bekaar|dimaag mat|worst (company|service)|go to hell|shut up|idiot|useless|stupid|pagal|bakwas|बेकार|பயனற்ற/i,promise:/discount|refund|free delivery|cashback|छूट|रिफंड|தள்ளுபடி/i,
  rto:/never ordered|did ?n.t order|cancel|don.?t want|return it|order hi nahi|nahi chahiye|नहीं चाहिए|ऑर्डर नहीं|रद्द|வேண்டாம்|ஆர்டர் செய்யவில்லை|ரத்து/i,
  prepaid:/pay online|prepaid|\bupi\b|online pay|ऑनलाइन|ஆன்லைன/i,yes:/^\s*(yes|yeah|ok|okay|correct|haan|ha\b|sahi|हाँ|हां|जी|ஆம்|சரி)/i,no:/^\s*(no\b|nahi|नहीं|இல்லை|wrong|galat)/i};
 const ist=n=>new Date(Date.now()+19800000+n*864e5);

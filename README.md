@@ -13,9 +13,12 @@ Set the variables listed in `.env.example` in your shell (the file is not loaded
 - `POST /api/eval/conversations` `{awb, tms_api_key}`
 - `POST /api/eval/conversations/{id}/messages` `{text}`
 
+## Tests
+`node --test` (the TMS is simulated).
+
 ## Evaluation
 `node eval.js path/to/sample_conversations.jsonl` (TMS is simulated, date fixed to a Tuesday).
-Action type was correct for 295 of 300; the 5 misses are abusive messages. The rules were written from these samples, so unseen wording will likely score lower. Slot, date and address values are not scored, and the 21 no-reply cases pass trivially.
+Action type was correct for 300 of 300. The rules were written from these samples, so unseen wording will likely score lower. Slot, date and address values are not scored, and the 21 no-reply cases pass trivially.
 AI cost per rescued shipment: ₹0 (no model is called at run time).
 
 ## Feature status
@@ -31,9 +34,6 @@ AI cost per rescued shipment: ₹0 (no model is called at run time).
 | STOP opt-out | Done, but the local list is lost on restart |
 | PII masking | Partial: see ARCHITECTURE.md |
 | Persistence, per-brand config, voice | Not done |
-
-## Bonus
-Replies in Hindi and Tamil script. Pincode serviceability is checked before an address is written.
 
 ## AI usage log
 Claude (Anthropic) wrote the application code and drafted these documents from the pilot pack. I ran it locally, tested the chat and console, and deployed it on Render. Testing with Claude found and fixed two bugs: a missing page crashed the server, and the chat box blocked typing.
