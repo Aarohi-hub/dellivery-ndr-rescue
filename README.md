@@ -37,5 +37,9 @@ AI cost per rescued shipment: ₹0 (no model is called at run time).
 | PII masking | Partial: see ARCHITECTURE.md |
 | Persistence | Not done |
 
+## Bonus
+- Replies in Hindi and Tamil script.
+- Pincode serviceability is checked with the TMS before an address is written.
+
 ## AI usage log
 Claude (Anthropic) wrote the application code and drafted these documents from the pilot pack. I ran it locally, tested the chat and console, and deployed it on Render. Testing with Claude found and fixed two bugs: a missing page crashed the server, and the chat box blocked typing.
