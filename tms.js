@@ -1,5 +1,5 @@
 const crypto=require('crypto');
-const BASE=process.env.TMS_URL||'https://d2fx6o52qv8n2b.cloudfront.net';
+const BASE=process.env.TMS_URL||'https://em6eedf3kv.ap-south-1.awsapprunner.com';
 const hits={};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function slot(key){ // 28 calls per rolling minute per key
